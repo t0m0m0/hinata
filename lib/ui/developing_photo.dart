@@ -1,7 +1,7 @@
+import 'dart:io';
 import 'dart:ui';
 
 import 'package:flutter/widgets.dart';
-import 'package:hinata/ui/copy.dart';
 
 /// 白い紙から、写真が現像されるように浮かぶ。
 class DevelopingPhoto extends StatelessWidget {
@@ -10,6 +10,10 @@ class DevelopingPhoto extends StatelessWidget {
     required this.glow,
     required this.develop,
     required this.reduceMotion,
+    required this.skyPath,
+    required this.isSkyPending,
+    required this.skyFade,
+    required this.child,
     super.key,
   });
 
@@ -22,15 +26,28 @@ class DevelopingPhoto extends StatelessWidget {
   /// trueなら、白さもぼかしも使わず単純に濃くする。
   final bool reduceMotion;
 
+  /// 見せる空。なければ、はじめから入っている絵を使う。
+  final String? skyPath;
+
+  /// どの空を見せるか、まだ決まっていないか。
+  final bool isSkyPending;
+
+  /// 空が入れ替わるときの、溶け合う時間。
+  final Duration skyFade;
+
+  /// 写真の上に、遅れて出てくるもの。
+  final Widget child;
+
   static const _maxBlur = 14.0;
 
   @override
   Widget build(BuildContext context) {
     final progress = Curves.easeInOut.transform(develop);
-    final photo = Image.asset(
-      'assets/photo.jpg',
-      fit: BoxFit.cover,
-      excludeFromSemantics: true,
+    final photo = AnimatedSwitcher(
+      duration: skyFade,
+      layoutBuilder: (current, previous) =>
+          Stack(fit: StackFit.expand, children: [...previous, ?current]),
+      child: KeyedSubtree(key: ValueKey((skyPath, isSkyPending)), child: _sky),
     );
     return Opacity(
       opacity: reduceMotion ? glow * develop : glow,
@@ -52,13 +69,30 @@ class DevelopingPhoto extends StatelessWidget {
                 child: photo,
               ),
             ),
-          // 一言は、写真が見えてきてから遅れて出す。
+          // 言葉やボタンは、写真が見えてきてから遅れて出す。
           Opacity(
             opacity: const Interval(0.6, 1).transform(develop),
-            child: const _Caption(),
+            child: child,
           ),
         ],
       ),
+    );
+  }
+
+  Widget get _sky {
+    if (isSkyPending) return const ColoredBox(color: Color(0xFFF4F1EA));
+    final builtIn = Image.asset(
+      'assets/photo.jpg',
+      fit: BoxFit.cover,
+      excludeFromSemantics: true,
+    );
+    final path = skyPath;
+    if (path == null) return builtIn;
+    return Image.file(
+      File(path),
+      fit: BoxFit.cover,
+      excludeFromSemantics: true,
+      errorBuilder: (_, _, _) => builtIn,
     );
   }
 
@@ -79,37 +113,4 @@ class DevelopingPhoto extends StatelessWidget {
       ...[0, 0, 0, 1, 0],
     ];
   }
-}
-
-class _Caption extends StatelessWidget {
-  const _Caption();
-
-  @override
-  Widget build(BuildContext context) => const DecoratedBox(
-    // 外でも読めるように、文字の下だけ暗くする。
-    decoration: BoxDecoration(
-      gradient: LinearGradient(
-        begin: Alignment.center,
-        end: Alignment.bottomCenter,
-        colors: [Color(0x00000000), Color(0xB3000000)],
-      ),
-    ),
-    child: SafeArea(
-      child: Align(
-        alignment: Alignment.bottomLeft,
-        child: Padding(
-          padding: EdgeInsets.fromLTRB(28, 28, 28, 44),
-          child: Text(
-            Copy.caption,
-            style: TextStyle(
-              color: Color(0xFFFFFFFF),
-              fontSize: 22,
-              height: 1.7,
-              fontWeight: FontWeight.w500,
-            ),
-          ),
-        ),
-      ),
-    ),
-  );
 }

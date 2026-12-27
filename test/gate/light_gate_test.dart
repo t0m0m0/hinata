@@ -155,4 +155,72 @@ void main() {
     shine(7, 1200);
     expect(gate.state, GateState.open);
   });
+
+  group('再生中', () {
+    setUp(() {
+      open();
+      expect(gate.hold(GateHold.playing), isTrue);
+    });
+
+    test('背面に回っても、暗くても、開いたままでいる', () {
+      gate.enterBackground();
+      shine(null, 60000);
+      expect(gate.state, GateState.open);
+      shine(2, 60000);
+      expect(gate.state, GateState.open);
+    });
+
+    test('背面で終わるとlockedになる', () {
+      gate.enterBackground();
+      gate.releaseHold(isForeground: false);
+      expect(gate.state, GateState.locked);
+    });
+
+    test('前面で終わると開いたままで、暗ければ10秒後に薄れ始める', () {
+      shine(null, 60000);
+      gate.releaseHold(isForeground: true);
+      expect(gate.state, GateState.open);
+      shine(4, 9900);
+      expect(gate.state, GateState.open);
+      shine(4, 300);
+      expect(gate.state, GateState.fading);
+    });
+
+    test('終わった後は、背面に回るとまた閉じる', () {
+      gate.releaseHold(isForeground: true);
+      gate.enterBackground();
+      expect(gate.state, GateState.locked);
+    });
+  });
+
+  group('録音中', () {
+    setUp(() {
+      open();
+      gate.hold(GateHold.recording);
+    });
+
+    test('暗くても開いたままでいる', () {
+      shine(2, 30000);
+      expect(gate.state, GateState.open);
+    });
+
+    test('背面に回るとlockedになる', () {
+      gate.enterBackground();
+      expect(gate.state, GateState.locked);
+      expect(gate.isHeld, isFalse);
+    });
+  });
+
+  test('閉じているあいだは、開いたままにできない', () {
+    expect(gate.hold(GateHold.playing), isFalse);
+    shine(14, 100);
+    expect(gate.hold(GateHold.playing), isFalse);
+    expect(gate.isHeld, isFalse);
+  });
+
+  test('薄れる途中で再生を始めると、開いた状態に戻る', () {
+    fade();
+    expect(gate.hold(GateHold.playing), isTrue);
+    expect(gate.state, GateState.open);
+  });
 }

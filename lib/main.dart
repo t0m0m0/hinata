@@ -3,42 +3,60 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
+import 'package:hinata/app/day_controller.dart';
 import 'package:hinata/app/gate_controller.dart';
 import 'package:hinata/debug/debug_light_source.dart';
 import 'package:hinata/debug/debug_overlay.dart';
+import 'package:hinata/diary/diary_store.dart';
 import 'package:hinata/light/camera_light_source.dart';
+import 'package:hinata/light/light_source.dart';
+import 'package:hinata/light/sky_camera.dart';
+import 'package:hinata/sound/device_voice_deck.dart';
 import 'package:hinata/ui/hinata_screen.dart';
 
+const _system = MethodChannel('hinata/system');
+
 void main() {
-  final clock = Stopwatch()..start();
+  WidgetsFlutterBinding.ensureInitialized();
   // デバッグビルドはホーム画面から起動できず、屋外で測れない。
   // そこでprofileビルドにも計測機能を入れ、releaseビルドからだけ外す。
   if (kReleaseMode) {
-    final controller = GateController(
-      source: const CameraLightSource(),
-      now: () => clock.elapsed,
-    );
-    runApp(HinataApp(home: _screen(controller)));
+    final day = _dayWith(const CameraLightSource());
+    runApp(HinataApp(home: _screen(day)));
   } else {
     final source = DebugLightSource();
-    final controller = GateController(source: source, now: () => clock.elapsed);
+    final day = _dayWith(source);
     runApp(
       HinataApp(
         home: DebugOverlay(
-          controller: controller,
+          controller: day.gate,
           source: source,
-          child: _screen(controller),
+          child: _screen(day),
         ),
       ),
     );
   }
 }
 
-Widget _screen(GateController controller) => HinataScreen(
-  controller: controller,
-  onOpenSettings: () => unawaited(
-    const MethodChannel('hinata/system').invokeMethod<void>('openSettings'),
-  ),
+DayController _dayWith(LightSource source) {
+  final watch = Stopwatch()..start();
+  return DayController(
+    gate: GateController(source: source, now: () => watch.elapsed),
+    store: FileDiaryStore(_folders),
+    deck: DeviceVoiceDeck(),
+    camera: const DeviceSkyCamera(),
+    clock: DateTime.now,
+  );
+}
+
+Future<DiaryFolders> _folders() async {
+  final folders = await _system.invokeMapMethod<String, String>('folders');
+  return (entries: folders!['entries']!, drafts: folders['drafts']!);
+}
+
+Widget _screen(DayController day) => HinataScreen(
+  day: day,
+  onOpenSettings: () => unawaited(_system.invokeMethod<void>('openSettings')),
 );
 
 /// アプリの土台。

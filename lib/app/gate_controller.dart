@@ -40,6 +40,9 @@ class GateController extends ChangeNotifier {
   /// 最後に読んだ露出。計測の表示に使う。
   Exposure? get exposure => _exposure;
 
+  /// 声を流すか録るあいだ、判定を休んでいるか。
+  bool get isHeld => _gate.isHeld;
+
   /// カメラを断られているか。
   bool get isDenied => switch (_access) {
     LightAccess.denied || LightAccess.unavailable => true,
@@ -53,11 +56,28 @@ class GateController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// 判定とカメラを休み、開いたままにする。開いていなければfalseを返す。
+  bool hold(GateHold reason) {
+    if (!_gate.hold(reason)) return false;
+    _stopReading();
+    notifyListeners();
+    return true;
+  }
+
+  /// 判定を再開する。背面にいれば閉じる。
+  void releaseHold() {
+    if (!_gate.isHeld) return;
+    _gate.releaseHold(isForeground: _isForeground);
+    _smoother.reset();
+    if (_isForeground) _startReading();
+    notifyListeners();
+  }
+
   /// アプリが前面に来た。許可を確かめ、測り始める。
   Future<void> enterForeground() async {
     _isForeground = true;
     // 許可を求める画面が閉じたときにも呼ばれるので、二重に始めない。
-    if (_isRequesting || _readings != null) return;
+    if (_isRequesting || _readings != null || isHeld) return;
     _isRequesting = true;
     try {
       _access = await _source.requestAccess();
@@ -65,12 +85,12 @@ class GateController extends ChangeNotifier {
       _isRequesting = false;
     }
     // 答えを待つあいだに、背面へ回ったり破棄されたりしていることがある。
-    if (!_isForeground) return;
-    if (_access == LightAccess.granted) _startReading();
+    if (!_isForeground || isHeld) return;
+    _startReading();
     notifyListeners();
   }
 
-  /// アプリが背面に回った。カメラを止めて閉じる。
+  /// アプリが背面に回った。カメラを止め、声を流していなければ閉じる。
   void enterBackground() {
     if (!_isForeground) return;
     _isForeground = false;
@@ -82,6 +102,7 @@ class GateController extends ChangeNotifier {
   }
 
   void _startReading() {
+    if (_readings != null || _access != LightAccess.granted) return;
     _readings = _source
         .readings(config.sampleInterval)
         .listen(

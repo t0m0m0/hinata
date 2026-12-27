@@ -23,9 +23,11 @@ class Violation {
 const Map<String, Set<String>> _allowedLayers = {
   'gate': {'gate'},
   'light': {'gate', 'light'},
-  'app': {'gate', 'light', 'app'},
-  'ui': {'gate', 'light', 'app', 'ui'},
-  'debug': {'gate', 'light', 'app', 'ui', 'debug'},
+  'diary': {'diary'},
+  'sound': {'sound'},
+  'app': {'gate', 'light', 'diary', 'sound', 'app'},
+  'ui': {'gate', 'light', 'diary', 'sound', 'app', 'ui'},
+  'debug': {'gate', 'light', 'diary', 'sound', 'app', 'ui', 'debug'},
 };
 
 /// pubspec.yamlに書いてよいパッケージ。増やすときは理由をコメントで残す。
@@ -70,6 +72,15 @@ final RegExp _capture = RegExp(
   r'|\bUIImageWriteToSavedPhotosAlbum\b',
 );
 
+/// 映像を画像にする処理。「残す」を選んだ空の1枚だけに使う。
+final RegExp _imageWriting = RegExp(
+  r'\b(?:CIContext|CGImageDestination\w*|jpegData|pngData)\b'
+  r'|\b(?:write)?(?:JPEG|PNG|HEIF)Representation\b',
+);
+
+/// 映像を画像にしてよい、ただ1つのファイル。
+const String _imageWriter = 'ios/Runner/SkyCapture.swift';
+
 /// [path]（リポジトリからの相対パス）の [content] を調べる。
 List<Violation> checkFile(String path, String content) {
   final violations = <Violation>[];
@@ -100,6 +111,9 @@ List<Violation> checkFile(String path, String content) {
     }
     if (isSwift && _capture.hasMatch(code)) {
       report('映像の保存と表示はしない');
+    }
+    if (isSwift && path != _imageWriter && _imageWriting.hasMatch(code)) {
+      report('映像を画像にするのは$_imageWriterだけにする');
     }
     if (!isDart) continue;
 

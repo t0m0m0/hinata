@@ -36,6 +36,11 @@ void main() {
   rejects('通信', 'lib/app/a.dart', 'final c = HttpClient();');
   rejects('外部リンク', 'lib/ui/a.dart', "const u = 'https://example.com';");
   rejects('写真の保存', 'ios/Runner/A.swift', 'let o = AVCapturePhotoOutput()');
+  rejects(
+    '決めた場所以外での画像の書き出し',
+    'ios/Runner/LightMeter.swift',
+    'let context = CIContext()',
+  );
   rejects('健康効果の文言', 'lib/ui/a.dart', "const t = 'セロトニンが増えます';");
   rejects(
     '許可していないパッケージ',
@@ -47,6 +52,11 @@ void main() {
     'GateConfigの時間',
     'lib/gate/gate_config.dart',
     'const Duration(seconds: 1);',
+  );
+  accepts(
+    '空の1枚の書き出し',
+    'ios/Runner/SkyCapture.swift',
+    'let context = CIContext()',
   );
   accepts('コメント内の言葉', 'lib/ui/a.dart', '// 連続記録は出さない');
   accepts('太陽への注意書き', 'lib/ui/a.dart', "const t = '太陽は直接見ないでください';");
