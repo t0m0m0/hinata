@@ -41,7 +41,7 @@ abstract final class Copy {
   static const done = 'きょうの分は残しました';
 
   /// 初めて聴く前の案内。
-  static const volumeGuide = '歩きながら聴くときは、まわりの音が聞こえる音量で';
+  static const volumeGuide = 'まわりの音が聞こえる音量で聴いてください';
 
   /// 録音ボタンの説明。
   static const holdToRecord = '押しているあいだ録れます（20秒まで）';
