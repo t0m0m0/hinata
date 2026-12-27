@@ -14,3 +14,5 @@ tool/check.sh all    # 整形、静的解析、規約、テスト
 ```
 
 コーディング規約は [docs/coding-standards.md](docs/coding-standards.md) にある。
+
+iPhoneへの入れかたと、屋外での確認は [docs/device-check.md](docs/device-check.md) にある。

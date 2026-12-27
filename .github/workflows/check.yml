@@ -5,6 +5,11 @@ on:
     branches: [main]
   pull_request:
 
+# 新しいpushがあれば、古い検査は打ち切る。
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
@@ -13,7 +18,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Install Flutter
         run: |
           git clone --depth 1 --branch "$(cat .flutter-version)" \
@@ -25,7 +30,7 @@ jobs:
     runs-on: macos-latest
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Install Flutter
         run: |
           git clone --depth 1 --branch "$(cat .flutter-version)" \
@@ -33,5 +38,19 @@ jobs:
           echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
       - name: Check Dart and Swift style
         run: tool/check.sh lint
-      - name: Build without signing
+      # 設定ミスで検査が素通りになっていないかを確かめる。
+      - name: Confirm that swift-format rejects a violation
+        run: |
+          xcrun swift-format --version
+          mkdir -p "$RUNNER_TEMP/bad"
+          echo 'let port = Int("80")!' > "$RUNNER_TEMP/bad/Bad.swift"
+          if xcrun swift-format lint --strict --configuration .swift-format \
+            "$RUNNER_TEMP/bad/Bad.swift"; then
+            echo "強制アンラップを見逃しました" >&2
+            exit 1
+          fi
+      - name: Build release without signing
         run: flutter build ios --release --no-codesign
+      # 計測機能のSwiftはreleaseに含まれないので、profileでも確かめる。
+      - name: Build profile without signing
+        run: flutter build ios --profile --no-codesign
