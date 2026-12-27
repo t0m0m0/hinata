@@ -62,3 +62,30 @@ class GateConfig {
     smoothing: smoothing,
   );
 }
+
+/// 声と写真に使う数値。
+class DayConfig {
+  /// 省略した値には初期値を使う。
+  const DayConfig({
+    this.recordLimit = const Duration(seconds: 20),
+    this.recordMinimum = const Duration(milliseconds: 700),
+    this.pauseExpiry = const Duration(minutes: 10),
+    this.captureTimeout = const Duration(seconds: 2),
+    this.skyFade = const Duration(milliseconds: 600),
+  });
+
+  /// 録音の最長時間。
+  final Duration recordLimit;
+
+  /// これより短い録音は、押しまちがいとみなして捨てる。
+  final Duration recordMinimum;
+
+  /// 背面で一時停止したままこの時間がたつと、次に前面へ来たとき閉じている。
+  final Duration pauseExpiry;
+
+  /// 空の写真をこの時間だけ待つ。撮れなければ写真なしで進む。
+  final Duration captureTimeout;
+
+  /// 空の写真が入れ替わるときの、溶け合う時間。見た目だけに使う。
+  final Duration skyFade;
+}

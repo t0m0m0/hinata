@@ -3,24 +3,26 @@ import 'dart:async';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter/widgets.dart';
+import 'package:hinata/app/day_controller.dart';
 import 'package:hinata/app/gate_controller.dart';
 import 'package:hinata/gate/light_gate.dart';
 import 'package:hinata/ui/camera_denied_view.dart';
 import 'package:hinata/ui/copy.dart';
+import 'package:hinata/ui/day_panel.dart';
 import 'package:hinata/ui/developing_photo.dart';
 import 'package:hinata/ui/scene_light.dart';
 
 /// ただ1つの画面。状態に合わせて、見た目だけが変わる。
 class HinataScreen extends StatefulWidget {
-  /// [controller] の状態を映す。
+  /// [day] の状態を映す。
   const HinataScreen({
-    required this.controller,
+    required this.day,
     required this.onOpenSettings,
     super.key,
   });
 
-  /// 状態の持ち主。
-  final GateController controller;
+  /// 空と声の流れ。
+  final DayController day;
 
   /// iPhoneの設定を開く処理。
   final VoidCallback onOpenSettings;
@@ -34,20 +36,23 @@ class _HinataScreenState extends State<HinataScreen>
   final SceneLight _light = SceneLight();
   late final Ticker _ticker = createTicker(_onFrame);
   late final AppLifecycleListener _lifecycle;
-  late GateState _announced = widget.controller.state;
+  late GateState _announced = _gate.state;
+  late final Listenable _changes = Listenable.merge([widget.day, _gate]);
   Duration _lastFrame = Duration.zero;
+
+  GateController get _gate => widget.day.gate;
 
   @override
   void initState() {
     super.initState();
-    widget.controller.addListener(_onChange);
+    _changes.addListener(_onChange);
     _lifecycle = AppLifecycleListener(onStateChange: _onLifecycle);
-    unawaited(widget.controller.enterForeground());
+    unawaited(widget.day.enterForeground());
   }
 
   @override
   void dispose() {
-    widget.controller.removeListener(_onChange);
+    _changes.removeListener(_onChange);
     _lifecycle.dispose();
     _ticker.dispose();
     super.dispose();
@@ -56,11 +61,11 @@ class _HinataScreenState extends State<HinataScreen>
   void _onLifecycle(AppLifecycleState state) {
     switch (state) {
       case AppLifecycleState.resumed:
-        unawaited(widget.controller.enterForeground());
+        unawaited(widget.day.enterForeground());
       case AppLifecycleState.hidden ||
           AppLifecycleState.paused ||
           AppLifecycleState.detached:
-        widget.controller.enterBackground();
+        widget.day.enterBackground();
       case AppLifecycleState.inactive:
         // 通知センターやカメラの許可画面が重なっただけ。まだ前面にある。
         break;
@@ -77,7 +82,7 @@ class _HinataScreenState extends State<HinataScreen>
   }
 
   void _onFrame(Duration elapsed) {
-    final controller = widget.controller;
+    final controller = _gate;
     final isMoving = _light.advance(
       elapsed - _lastFrame,
       state: controller.state,
@@ -92,9 +97,15 @@ class _HinataScreenState extends State<HinataScreen>
 
   void _announce() {
     final previous = _announced;
-    final next = widget.controller.state;
+    final next = _gate.state;
     if (previous == next) return;
     _announced = next;
+    // 次に開いたとき、同じ場所に書かれた前の写真が出ないようにする。
+    if (next == GateState.locked) {
+      imageCache
+        ..clear()
+        ..clearLiveImages();
+    }
     // 開きかけて戻っただけなら、何度も読み上げない。
     if (previous == GateState.opening && next == GateState.locked) return;
     unawaited(
@@ -109,7 +120,7 @@ class _HinataScreenState extends State<HinataScreen>
 
   @override
   Widget build(BuildContext context) {
-    final controller = widget.controller;
+    final controller = _gate;
     final isOpen = switch (controller.state) {
       GateState.open || GateState.fading => true,
       GateState.locked || GateState.opening => false,
@@ -128,15 +139,18 @@ class _HinataScreenState extends State<HinataScreen>
                     child: const _LockedMessage(),
                   ),
                 ),
-                Semantics(
-                  label: isOpen ? Copy.photoLabel : null,
-                  image: isOpen,
+                IgnorePointer(
+                  ignoring: !isOpen,
                   child: ExcludeSemantics(
                     excluding: !isOpen,
                     child: DevelopingPhoto(
                       glow: _light.glow,
                       develop: _light.develop,
                       reduceMotion: MediaQuery.reduceMotionOf(context),
+                      skyPath: widget.day.skyPath,
+                      isSkyPending: widget.day.isSkyPending,
+                      skyFade: widget.day.config.skyFade,
+                      child: DayPanel(day: widget.day),
                     ),
                   ),
                 ),

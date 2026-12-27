@@ -3,7 +3,7 @@ import Flutter
 
 /// 背面カメラの露出値を読み、Dartへ流す。
 ///
-/// 映像は露出を合わせるために受け取るだけで、中身は見ずに捨てる。
+/// 映像は、頼まれたときの空の1枚を除いて、中身を見ずに捨てる。
 final class LightMeter: NSObject, FlutterStreamHandler {
   private let session = AVCaptureSession()
   private let queue = DispatchQueue(label: "hinata.light-meter")
@@ -11,6 +11,7 @@ final class LightMeter: NSObject, FlutterStreamHandler {
   private var sink: FlutterEventSink?
   private var interval: CFTimeInterval = 0
   private var lastSentAt: CFTimeInterval = 0
+  private var pendingSky: (path: String, completion: (Bool) -> Void)?
 
   /// カメラを使う許可を求める。
   static func requestAccess(completion: @escaping (String) -> Void) {
@@ -41,9 +42,25 @@ final class LightMeter: NSObject, FlutterStreamHandler {
   func onCancel(withArguments arguments: Any?) -> FlutterError? {
     queue.async {
       self.sink = nil
+      self.finishSky(false)
       self.session.stopRunning()
     }
     return nil
+  }
+
+  /// 次に届いた映像を、空の写真として `path` に書く。
+  func captureSky(to path: String, completion: @escaping (Bool) -> Void) {
+    queue.async {
+      self.finishSky(false)
+      self.pendingSky = (path, completion)
+      if self.sink == nil || !self.session.isRunning { self.finishSky(false) }
+    }
+  }
+
+  private func finishSky(_ isTaken: Bool) {
+    guard let completion = pendingSky?.completion else { return }
+    pendingSky = nil
+    DispatchQueue.main.async { completion(isTaken) }
   }
 
   private static func backCamera() -> AVCaptureDevice? {
@@ -69,8 +86,9 @@ final class LightMeter: NSObject, FlutterStreamHandler {
 
     session.beginConfiguration()
     defer { session.commitConfiguration() }
-    // 画質は要らないので、最も軽い設定にして電池を節約する。
-    if session.canSetSessionPreset(.low) { session.sessionPreset = .low }
+    session.automaticallyConfiguresApplicationAudioSession = false
+    // 空の1枚が画面いっぱいに映せる、いちばん軽い画質にする。
+    session.sessionPreset = session.canSetSessionPreset(.hd1920x1080) ? .hd1920x1080 : .high
     guard session.canAddInput(input), session.canAddOutput(output) else { return }
     session.addInput(input)
     session.addOutput(output)
@@ -105,6 +123,9 @@ extension LightMeter: AVCaptureVideoDataOutputSampleBufferDelegate {
     _ output: AVCaptureOutput, didOutput sampleBuffer: CMSampleBuffer,
     from connection: AVCaptureConnection
   ) {
+    if let path = pendingSky?.path {
+      finishSky(SkyCapture.write(sampleBuffer, to: path))
+    }
     let now = CACurrentMediaTime()
     guard let device, now - lastSentAt >= interval else { return }
     lastSentAt = now

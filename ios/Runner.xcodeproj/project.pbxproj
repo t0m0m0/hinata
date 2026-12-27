@@ -7,6 +7,8 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		A1B2C3D4E5F6000000000014 /* VoiceDeck.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F6000000000004 /* VoiceDeck.swift */; };
+		A1B2C3D4E5F6000000000013 /* SkyCapture.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F6000000000003 /* SkyCapture.swift */; };
 		A1B2C3D4E5F6000000000012 /* MeasurementLog.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F6000000000002 /* MeasurementLog.swift */; };
 		A1B2C3D4E5F6000000000011 /* LightMeter.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F6000000000001 /* LightMeter.swift */; };
 		1498D2341E8E89220040F4C2 /* GeneratedPluginRegistrant.m in Sources */ = {isa = PBXBuildFile; fileRef = 1498D2331E8E89220040F4C2 /* GeneratedPluginRegistrant.m */; };
@@ -44,6 +46,8 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		A1B2C3D4E5F6000000000004 /* VoiceDeck.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoiceDeck.swift; sourceTree = "<group>"; };
+		A1B2C3D4E5F6000000000003 /* SkyCapture.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkyCapture.swift; sourceTree = "<group>"; };
 		A1B2C3D4E5F6000000000002 /* MeasurementLog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MeasurementLog.swift; sourceTree = "<group>"; };
 		A1B2C3D4E5F6000000000001 /* LightMeter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LightMeter.swift; sourceTree = "<group>"; };
 		1498D2321E8E86230040F4C2 /* GeneratedPluginRegistrant.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = GeneratedPluginRegistrant.h; sourceTree = "<group>"; };
@@ -127,6 +131,8 @@
 				1498D2331E8E89220040F4C2 /* GeneratedPluginRegistrant.m */,
 				74858FAE1ED2DC5600515810 /* AppDelegate.swift */,
 				7884E8672EC3CC0400C636F2 /* SceneDelegate.swift */,
+				A1B2C3D4E5F6000000000004 /* VoiceDeck.swift */,
+				A1B2C3D4E5F6000000000003 /* SkyCapture.swift */,
 				A1B2C3D4E5F6000000000002 /* MeasurementLog.swift */,
 				A1B2C3D4E5F6000000000001 /* LightMeter.swift */,
 				74858FAD1ED2DC5600515810 /* Runner-Bridging-Header.h */,
@@ -290,6 +296,8 @@
 				74858FAF1ED2DC5600515810 /* AppDelegate.swift in Sources */,
 				1498D2341E8E89220040F4C2 /* GeneratedPluginRegistrant.m in Sources */,
 				7884E8682EC3CC0700C636F2 /* SceneDelegate.swift in Sources */,
+				A1B2C3D4E5F6000000000014 /* VoiceDeck.swift in Sources */,
+				A1B2C3D4E5F6000000000013 /* SkyCapture.swift in Sources */,
 				A1B2C3D4E5F6000000000012 /* MeasurementLog.swift in Sources */,
 				A1B2C3D4E5F6000000000011 /* LightMeter.swift in Sources */,
 			);

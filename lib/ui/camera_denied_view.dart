@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:hinata/ui/copy.dart';
+import 'package:hinata/ui/pill_button.dart';
 
 /// カメラを使えないときの説明。
 class CameraDeniedView extends StatelessWidget {
@@ -27,27 +28,7 @@ class CameraDeniedView extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 32),
-            Semantics(
-              button: true,
-              child: GestureDetector(
-                onTap: onOpenSettings,
-                behavior: HitTestBehavior.opaque,
-                child: const DecoratedBox(
-                  decoration: ShapeDecoration(
-                    shape: StadiumBorder(
-                      side: BorderSide(color: Color(0xFFEDEAE4)),
-                    ),
-                  ),
-                  child: Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 28, vertical: 14),
-                    child: Text(
-                      Copy.openSettings,
-                      style: TextStyle(color: Color(0xFFEDEAE4), fontSize: 17),
-                    ),
-                  ),
-                ),
-              ),
-            ),
+            PillButton(label: Copy.openSettings, onTap: onOpenSettings),
           ],
         ),
       ),
