@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# 規約に反するコードをコミットさせない。
+set -euo pipefail
+cd "$(git rev-parse --show-toplevel)"
+
+# 検査は作業ツリーに対して行う。一部だけステージしたファイルがあると、
+# 検査した内容とコミットされる内容がずれるので止める。
+staged=$(git diff --cached --name-only --diff-filter=ACMR | sort)
+unstaged=$(git diff --name-only | sort)
+partial=$(comm -12 <(echo "$staged") <(echo "$unstaged") | sed '/^$/d')
+if [ -n "$partial" ]; then
+  echo "✗ ステージ後に変更されたファイルがあります。git add し直してください。" >&2
+  echo "$partial" >&2
+  exit 1
+fi
+
+tool/check.sh lint

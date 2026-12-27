@@ -1,0 +1,21 @@
+name: hinata
+description: "明るい空にかざすと開く、小さなSNS。"
+publish_to: "none"
+
+version: 0.1.0+1
+
+environment:
+  sdk: ^3.14.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+dev_dependencies:
+  # 静的解析の規則集。アプリ本体には含まれない。
+  flutter_lints: ^6.0.0
+  flutter_test:
+    sdk: flutter
+
+flutter:
+  uses-material-design: false

@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# 規約チェックとテストが通らないコードをpushさせない。
+set -euo pipefail
+cd "$(git rev-parse --show-toplevel)"
+tool/check.sh all
